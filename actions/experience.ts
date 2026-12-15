@@ -4,6 +4,22 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireAdminSession } from "@/lib/auth";
 
+function normalizeExperienceDate(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(trimmed)) return trimmed;
+
+  const monthYear = trimmed.match(/^([0-9]{1,2})-([0-9]{4})$/);
+  if (monthYear) {
+    const month = Number(monthYear[1]);
+    if (month >= 1 && month <= 12) {
+      return `${monthYear[2]}-${String(month).padStart(2, "0")}`;
+    }
+  }
+
+  return trimmed;
+}
+
 export async function createExperienceAction(data: {
   company: string;
   role: string;
@@ -26,8 +42,8 @@ export async function createExperienceAction(data: {
       company: data.company,
       role: data.role,
       location: data.location,
-      startDate: data.startDate,
-      endDate: data.current ? null : data.endDate || null,
+      startDate: normalizeExperienceDate(data.startDate) || data.startDate,
+      endDate: data.current ? null : normalizeExperienceDate(data.endDate),
       current: data.current,
       description: data.description,
       technologies: data.technologies,
@@ -65,8 +81,8 @@ export async function updateExperienceAction(
       company: data.company,
       role: data.role,
       location: data.location,
-      startDate: data.startDate,
-      endDate: data.current ? null : data.endDate || null,
+      startDate: normalizeExperienceDate(data.startDate) || data.startDate,
+      endDate: data.current ? null : normalizeExperienceDate(data.endDate),
       current: data.current,
       description: data.description,
       technologies: data.technologies,

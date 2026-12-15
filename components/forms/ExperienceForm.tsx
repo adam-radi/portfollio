@@ -23,8 +23,8 @@ export function ExperienceForm({ mode, initialData }: ExperienceFormProps) {
     company: initialData?.company || "",
     role: initialData?.role || "",
     location: initialData?.location || "",
-    startDate: initialData?.startDate || "",
-    endDate: initialData?.endDate || "",
+    startDate: normalizeExperienceDate(initialData?.startDate || ""),
+    endDate: normalizeExperienceDate(initialData?.endDate || ""),
     current: initialData?.current || false,
     companyLogo: initialData?.companyLogo || "",
   });
@@ -40,6 +40,8 @@ export function ExperienceForm({ mode, initialData }: ExperienceFormProps) {
     try {
       const payload = {
         ...formData,
+        startDate: normalizeExperienceDate(formData.startDate),
+        endDate: formData.current ? null : normalizeExperienceDate(formData.endDate),
         description: description.filter((d) => d.trim() !== ""),
         technologies: technologies.filter((t) => t.trim() !== ""),
       };
@@ -163,6 +165,7 @@ export function ExperienceForm({ mode, initialData }: ExperienceFormProps) {
               value={formData.startDate}
               onChange={(e) => setFormData((p) => ({ ...p, startDate: e.target.value }))}
               className="w-full px-4 py-2.5 rounded-xl bg-zinc-950/80 border border-zinc-800 text-zinc-100 text-sm focus:outline-none focus:border-[#FF6B2C]"
+              pattern="[0-9]{4}-(0[1-9]|1[0-2])"
             />
           </FormField>
 
@@ -175,6 +178,7 @@ export function ExperienceForm({ mode, initialData }: ExperienceFormProps) {
                 value={formData.endDate}
                 onChange={(e) => setFormData((p) => ({ ...p, endDate: e.target.value }))}
                 className="w-full px-4 py-2.5 rounded-xl bg-zinc-950/80 border border-zinc-800 text-zinc-100 text-sm focus:outline-none focus:border-[#FF6B2C]"
+                pattern="[0-9]{4}-(0[1-9]|1[0-2])"
               />
             </FormField>
           )}
@@ -233,3 +237,18 @@ export function ExperienceForm({ mode, initialData }: ExperienceFormProps) {
 }
 
 export default ExperienceForm;
+
+function normalizeExperienceDate(value: string): string {
+  const trimmed = value.trim();
+  if (/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(trimmed)) return trimmed;
+
+  const monthYear = trimmed.match(/^([0-9]{1,2})-([0-9]{4})$/);
+  if (monthYear) {
+    const month = Number(monthYear[1]);
+    if (month >= 1 && month <= 12) {
+      return `${monthYear[2]}-${String(month).padStart(2, "0")}`;
+    }
+  }
+
+  return trimmed;
+}

@@ -96,10 +96,10 @@ export default function Experience({ initialExperiences = [] }: ExperienceProps)
                   className="hidden lg:flex flex-col items-end pr-6 pt-6 text-right"
                 >
                   <span className="text-xs font-extrabold text-[#FF6B2C]">
-                    {exp.startDate.split("-")[0]}
+                    {getExperienceYear(exp.startDate)}
                   </span>
                   <span className="text-[10px] text-zinc-500 font-medium mt-0.5">
-                    {exp.endDate ? exp.endDate.split("-")[0] : "Present"}
+                    {getExperienceYear(exp.endDate)}
                   </span>
                 </motion.div>
 
@@ -141,3 +141,15 @@ export default function Experience({ initialExperiences = [] }: ExperienceProps)
 }
 
 export { Experience };
+
+function getExperienceYear(date: string | null): string {
+  if (!date) return "Present";
+
+  const isoMatch = date.match(/^([0-9]{4})-(0[1-9]|1[0-2])$/);
+  if (isoMatch) return isoMatch[1];
+
+  const monthYearMatch = date.match(/^([0-9]{1,2})-([0-9]{4})$/);
+  if (monthYearMatch) return monthYearMatch[2];
+
+  return date;
+}

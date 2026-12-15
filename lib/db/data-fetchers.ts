@@ -190,15 +190,38 @@ export async function getProjectBySlug(slug: string): Promise<Project | null> {
 
 // ── Experiences Fetcher ─────────────────────────────────────
 
+function normalizeExperienceDate(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+
+  const iso = trimmed.match(/^([0-9]{4})-(0[1-9]|1[0-2])$/);
+  if (iso) return `${iso[1]}-${iso[2]}`;
+
+  const monthYear = trimmed.match(/^([0-9]{1,2})-([0-9]{4})$/);
+  if (monthYear) {
+    const month = Number(monthYear[1]);
+    if (month >= 1 && month <= 12) {
+      return `${monthYear[2]}-${String(month).padStart(2, "0")}`;
+    }
+  }
+
+  return trimmed;
+}
+
 function sortExperiencesByDate(experiences: Experience[]): Experience[] {
   return [...experiences].sort((a, b) => {
-    const startComparison = b.startDate.localeCompare(a.startDate);
+    const aStart = normalizeExperienceDate(a.startDate) || "";
+    const bStart = normalizeExperienceDate(b.startDate) || "";
+    const startComparison = bStart.localeCompare(aStart);
     if (startComparison !== 0) return startComparison;
 
-    if (a.endDate === null && b.endDate !== null) return -1;
-    if (a.endDate !== null && b.endDate === null) return 1;
+    const aEnd = normalizeExperienceDate(a.endDate);
+    const bEnd = normalizeExperienceDate(b.endDate);
 
-    const endComparison = (b.endDate || "").localeCompare(a.endDate || "");
+    if (aEnd === null && bEnd !== null) return -1;
+    if (aEnd !== null && bEnd === null) return 1;
+
+    const endComparison = (bEnd || "").localeCompare(aEnd || "");
     if (endComparison !== 0) return endComparison;
 
     return (a.order ?? 0) - (b.order ?? 0);
@@ -223,6 +246,8 @@ export async function getExperiences(): Promise<Experience[]> {
       const fallback = staticExperiences.find((item) => item.id === e.id);
       return {
         ...e,
+        startDate: normalizeExperienceDate(e.startDate) || e.startDate,
+        endDate: normalizeExperienceDate(e.endDate),
         company: readableText(e.company, fallback?.company),
         role: readableText(e.role, fallback?.role),
         location: readableText(e.location, fallback?.location),

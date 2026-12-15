@@ -27,8 +27,25 @@ const reducedCardVariants: Variants = {
 
 function formatDate(dateStr: string | null): string {
   if (!dateStr) return "Present";
-  const [year, month] = dateStr.split("-");
-  const date = new Date(Number(year), Number(month) - 1);
+
+  const isoMatch = dateStr.match(/^([0-9]{4})-(0[1-9]|1[0-2])$/);
+  const monthYearMatch = dateStr.match(/^([0-9]{1,2})-([0-9]{4})$/);
+
+  let year: number;
+  let month: number;
+
+  if (isoMatch) {
+    year = Number(isoMatch[1]);
+    month = Number(isoMatch[2]);
+  } else if (monthYearMatch) {
+    month = Number(monthYearMatch[1]);
+    year = Number(monthYearMatch[2]);
+  } else {
+    return dateStr;
+  }
+
+  if (month < 1 || month > 12) return dateStr;
+  const date = new Date(year, month - 1, 1);
   return date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
 }
 
