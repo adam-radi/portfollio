@@ -12,6 +12,7 @@ import {
   Quote,
   PenLine,
   X,
+  ArrowRight,
 } from "lucide-react";
 import Container from "@/components/layout/Container";
 import { LinkedinIcon } from "@/components/ui/icons";
@@ -50,6 +51,9 @@ const reducedVariants: Variants = {
 const inputClass =
   "w-full px-4 py-3 rounded-xl bg-zinc-950/80 border border-zinc-800 text-zinc-100 text-sm placeholder:text-zinc-600 focus:outline-none focus:border-[#FF6B2C] focus:ring-1 focus:ring-[#FF6B2C] transition-colors";
 
+// How many approved reviews are previewed before the "View All Reviews" button.
+const VISIBLE_REVIEWS = 6;
+
 function StarRating({ rating, size = "w-4 h-4" }: { rating: number; size?: string }) {
   return (
     <div className="flex items-center gap-0.5" aria-label={`Rating: ${rating} out of 5`}>
@@ -70,6 +74,7 @@ export default function Reviews({ initialReviews = [] }: ReviewsProps) {
   const [errorMessage, setErrorMessage] = useState("");
   const [fieldErrors, setFieldErrors] = useState<ReviewErrors>({});
   const [showForm, setShowForm] = useState(false);
+  const [showAllReviews, setShowAllReviews] = useState(false);
 
   const closeForm = () => {
     setShowForm(false);
@@ -92,6 +97,11 @@ export default function Reviews({ initialReviews = [] }: ReviewsProps) {
 
   const shouldReduceMotion = useReducedMotion();
   const variants = shouldReduceMotion ? reducedVariants : itemVariants;
+
+  const hasMoreReviews = reviews.length > VISIBLE_REVIEWS;
+  const visibleReviews = showAllReviews
+    ? reviews
+    : reviews.slice(0, VISIBLE_REVIEWS);
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -208,8 +218,11 @@ export default function Reviews({ initialReviews = [] }: ReviewsProps) {
               </p>
             </motion.div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {reviews.map((review, index) => (
+            <div
+              id="reviews-list"
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
+            >
+              {visibleReviews.map((review, index) => (
                 <motion.article
                   key={index}
                   variants={variants}
@@ -251,6 +264,32 @@ export default function Reviews({ initialReviews = [] }: ReviewsProps) {
                 </motion.article>
               ))}
             </div>
+          )}
+
+          {/* View All Reviews — expands the preview list in place */}
+          {hasMoreReviews && (
+            <motion.div variants={variants} className="flex justify-center">
+              <button
+                type="button"
+                onClick={() => setShowAllReviews((prev) => !prev)}
+                aria-expanded={showAllReviews}
+                aria-controls="reviews-list"
+                className="group inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-zinc-800 bg-zinc-900/60 hover:bg-zinc-800/80 text-sm font-semibold text-zinc-200 hover:text-white hover:border-[#FF6B2C]/50 transition-all shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B2C]"
+              >
+                <span>
+                  {showAllReviews
+                    ? "Show Fewer Reviews"
+                    : `View All Reviews (${reviews.length})`}
+                </span>
+                <ArrowRight
+                  className={`w-4 h-4 text-[#FF6B2C] transition-transform ${
+                    showAllReviews
+                      ? "-rotate-90"
+                      : "group-hover:translate-x-1"
+                  }`}
+                />
+              </button>
+            </motion.div>
           )}
 
           {/* Leave a Review — form trigger */}

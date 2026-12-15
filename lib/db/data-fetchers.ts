@@ -169,7 +169,7 @@ export async function getProjects(): Promise<Project[]> {
   if (process.env.NODE_ENV !== "production") {
     try {
       await writeLocalProjects(list);
-    } catch {}
+    } catch { }
   }
   return list;
 }
@@ -190,16 +190,36 @@ export async function getProjectBySlug(slug: string): Promise<Project | null> {
 
 // ── Experiences Fetcher ─────────────────────────────────────
 
+function sortExperiencesByDate(experiences: Experience[]): Experience[] {
+  return [...experiences].sort((a, b) => {
+    const startComparison = b.startDate.localeCompare(a.startDate);
+    if (startComparison !== 0) return startComparison;
+
+    if (a.endDate === null && b.endDate !== null) return -1;
+    if (a.endDate !== null && b.endDate === null) return 1;
+
+    const endComparison = (b.endDate || "").localeCompare(a.endDate || "");
+    if (endComparison !== 0) return endComparison;
+
+    return (a.order ?? 0) - (b.order ?? 0);
+  });
+}
+
 export async function getExperiences(): Promise<Experience[]> {
   try {
-    if (!process.env.DATABASE_URL || !prisma?.experience) return staticExperiences;
+    if (!process.env.DATABASE_URL || !prisma?.experience) {
+      return sortExperiencesByDate(staticExperiences);
+    }
+
     const dbExperiences = await withDatabaseTimeout(
-      prisma.experience.findMany({
-        orderBy: { order: "asc" },
-      })
+      prisma.experience.findMany()
     );
-    if (dbExperiences.length === 0) return staticExperiences;
-    return dbExperiences.map((e): Experience => {
+
+    if (dbExperiences.length === 0) {
+      return sortExperiencesByDate(staticExperiences);
+    }
+
+    const experiences = dbExperiences.map((e): Experience => {
       const fallback = staticExperiences.find((item) => item.id === e.id);
       return {
         ...e,
@@ -211,8 +231,10 @@ export async function getExperiences(): Promise<Experience[]> {
         companyLogo: e.companyLogo || undefined,
       };
     });
+
+    return sortExperiencesByDate(experiences);
   } catch (error) {
-    return staticExperiences;
+    return sortExperiencesByDate(staticExperiences);
   }
 }
 
